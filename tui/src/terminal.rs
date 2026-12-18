@@ -1,18 +1,14 @@
 mod key;
 use crossterm::{event::{Event, read}, terminal::{disable_raw_mode, enable_raw_mode}};
 
-use crate::{log::Logger, terminal::{Action::Empty, key::Key}};
+use crate::{log::Logger, terminal::{key::Key}};
 
 use core::editor::Editor;
+use core::editor::action::Action;
 use std::io::Result;
 
 use crate::config::Configuration;
 
-#[derive(PartialEq)]
-enum Action {
-    Empty,
-    Quit,
-}
 
 pub struct Terminal {
     pub config: Configuration,
@@ -36,22 +32,20 @@ impl Terminal {
     
     pub fn deinit(&mut self) -> Result<()> {
         disable_raw_mode()?;
-        
+
         self.logger.write_info("Terminal Editor deinitializated")?;
         Ok(())
     }
 
     pub fn repl(&mut self) -> Result<()> {
         loop {
-            let event = read()?;
-            self.logger.write_event(format!("{event:?}"))?;
-
-            let action = match event {
+            let action = match read()? {
                 Event::Key(event) => Key::manage(event),
-                _ => Empty, 
+                _ => Action::Empty, 
             };
 
             if action == Action::Quit {
+                self.logger.write_event("Quitting the editor")?;
                 break;
             }
         }

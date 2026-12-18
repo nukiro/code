@@ -1,6 +1,7 @@
+use core::editor::action::Action;
+
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
-use crate::terminal::Action::{self, Quit, Empty};
 
 pub struct Key {
     code: KeyCode,
@@ -17,14 +18,14 @@ impl Key {
 
         match key.modifiers {
             KeyModifiers::CONTROL => Key::manage_control(key.code),
-            _ => Empty,
+            _ => Action::Empty,
         }
     }
 
     fn manage_control(code: KeyCode) -> Action {
         match code {
-            KeyCode::Char('q') => Quit,
-            _ => Empty,
+            KeyCode::Char('q') => Action::Quit,
+            _ => Action::Empty,
         }
     }
 }
