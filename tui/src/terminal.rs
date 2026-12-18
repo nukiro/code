@@ -23,21 +23,19 @@ impl Terminal {
         Ok(Self { config, logger })
     }
 
-    pub fn init(&mut self) -> Result<()> {
+    pub fn init() -> Result<()> {
         enable_raw_mode()?;
         execute!(stdout(), EnterAlternateScreen)?;
 
         execute!(stdout(), MoveTo(0,0))?;
 
-        self.logger.write_info("Terminal Editor initializated")?;
         Ok(())
     }
     
-    pub fn deinit(&mut self) -> Result<()> {
+    pub fn deinit() -> Result<()> {
         disable_raw_mode()?;
         execute!(stdout(), LeaveAlternateScreen)?;
 
-        self.logger.write_info("Terminal Editor deinitializated")?;
         Ok(())
     }
 
