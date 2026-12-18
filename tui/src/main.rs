@@ -1,7 +1,9 @@
-use core::editor::Editor;
+mod terminal;
+use terminal::run;
+
 use std::io::Error;
 
 fn main() -> Result<(), Error> {
-    Editor::default().run()?;
+    run()?;
     Ok(())
 }
