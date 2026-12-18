@@ -1,45 +1,36 @@
-mod repl;
-use repl::repl;
-
-mod log;
-use log::Logger;
+use crate::log::Logger;
 
 use core::editor::Editor;
 use std::io::Result;
 
 use crate::config::Configuration;
 
-struct Terminal {
+pub struct Terminal {
     pub config: Configuration,
     pub logger: Logger,
 }
 
 impl Terminal {
-    fn default(editor: &Editor) -> Result<Self> {
-        // Create configuration file
+    pub fn default(editor: &Editor) -> Result<Self> {
         let config = Configuration::default();
-        // Generate logger
         let logger = Logger::new(editor, &config)?;
 
         Ok(Self { config, logger })
     }
+
+    pub fn init(&mut self) -> Result<()> {
+        self.logger.write_info("Terminal Editor initializated")?;
+        Ok(())
+    }
+    
+    pub fn deinit(&mut self) -> Result<()> {
+        self.logger.write_info("Terminal Editor deinitializated")?;
+        Ok(())
+    }
+
+    pub fn repl(&self) -> Result<()> {
+        Ok(())
+    }
 }
 
-fn init(t: &mut Terminal) -> Result<()> {
-    Ok(())
-}
 
-fn deinit(t: &Terminal) -> Result<()> {
-    Ok(())
-}
-
-pub fn run(editor: Editor) -> Result<()> {
-    // Build default terminal
-    let mut t = Terminal::default(&editor)?;
-    t.logger.write_info("initialize editor: terminal default")?;
-
-    init(&mut t)?;
-    repl()?;
-    deinit(&t)?;
-    Ok(())
-}
