@@ -2,6 +2,7 @@ mod config;
 mod log;
 mod terminal;
 
+
 use terminal::Terminal;
 
 use core::editor::Editor;
@@ -14,7 +15,7 @@ fn run(editor: Editor) -> Result<()> {
     t.init()?;
     t.repl()?;
     t.deinit()?;
-    
+
     Ok(())
 }
 

@@ -10,7 +10,7 @@ use crate::{config::Configuration};
 
 pub enum LogLevel {
     Info,
-    // Event,
+    Event,
     // Error,
 }
 
@@ -18,7 +18,7 @@ impl Display for LogLevel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let s = match self {
             // LogLevel::Error => "ERROR",
-            // LogLevel::Event => "EVENT",
+            LogLevel::Event => "EVENT",
             LogLevel::Info => "INFO",
         };
 
@@ -59,9 +59,9 @@ impl Logger {
     //     self.write(LogLevel::Error, msg)
     // }
 
-    // pub fn write_event(&mut self, msg: impl Display) -> Result<()> {
-    //     self.write(LogLevel::Event, msg)
-    // }
+    pub fn write_event(&mut self, msg: impl Display) -> Result<()> {
+        self.write(LogLevel::Event, msg)
+    }
 
     pub fn write_info(&mut self, msg: impl Display) -> Result<()> {
         self.write(LogLevel::Info, msg)
