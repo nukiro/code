@@ -1,7 +1,8 @@
 mod key;
-use crossterm::{cursor::{Hide, MoveTo, Show}, event::{Event, read}, execute, queue, terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode, size}};
+mod view;
+use crossterm::{cursor::{MoveTo}, event::{Event, read}, execute, terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode, size}};
 
-use crate::{log::Logger, terminal::{key::Key}};
+use crate::{log::Logger, terminal::{key::Key, view::View}};
 
 use core::editor::Editor;
 use core::editor::action::Action;
@@ -71,15 +72,21 @@ impl Terminal {
                 _ => {}
             }
 
-            // 3. Print Screen
+            // 3. Print View
+            // Lock stdout avoiding multiple locks and unlocks
+            // One lock per frame
+            let mut out = stdout().lock();
+
             // Queue all and then flush
             // Hide cursor first
-            queue!(stdout(), Hide)?;
-            queue!(stdout(), MoveTo(self.position.x, self.position.y))?;
+            View::cursor_hide(&mut out)?;
 
-
-            queue!(stdout(), Show)?;
-            stdout().flush()?;
+            // After print the view, left the cursor where it should be
+            View::cursor_move(&mut out, &self.position)?;
+            // Show cursor again
+            View::cursor_show(&mut out)?;
+            // Finally flush
+            out.flush()?;
         }
         Ok(())
     }
