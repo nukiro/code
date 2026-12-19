@@ -20,4 +20,8 @@ impl View {
         queue!(out, MoveTo(to.x, to.y))?;
         Ok(())
     }
+
+    pub fn render() -> Result<()> {
+        Ok(())
+    }
 }
