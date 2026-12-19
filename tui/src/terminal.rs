@@ -6,7 +6,6 @@ use crate::{log::Logger, terminal::{key::Key, view::View}};
 
 use core::editor::Editor;
 use core::editor::action::Action;
-use core::editor::{Position, Size};
 use std::{io::{Result, Write, stdout}, time::Duration};
 
 use crate::config::Configuration;
@@ -14,8 +13,7 @@ use crate::config::Configuration;
 pub struct Terminal {
     config: Configuration,
     logger: Logger,
-    position: Position,
-    view: Size,
+    view: View,
 }
 
 impl Terminal {
@@ -24,12 +22,12 @@ impl Terminal {
         let logger = Logger::new(editor, &config)?;
 
         // Get size
-        let (c, r) = size()?;
+        let (w, h) = size()?;
         // Update editor size
-        editor.size.width = c;
-        editor.size.height = r;
+        editor.size.width = w;
+        editor.size.height = h;
 
-        Ok(Self { config, logger, position: Position { x: 0, y: 0 }, view: Size { width: c, height: r} })
+        Ok(Self { config, logger, view: View::new(w, h) })
     }
 
     pub fn init() -> Result<()> {
@@ -62,10 +60,10 @@ impl Terminal {
         
         // Check View actions
         match action {
-            Action::MoveUp => self.position.y = self.position.y.saturating_sub(1),
-            Action::MoveDown => self.position.y = self.position.y.saturating_add(1).min(self.view.height.saturating_sub(1)),
-            Action::MoveLeft => self.position.x = self.position.x.saturating_sub(1),
-            Action::MoveRight => self.position.x = self.position.x.saturating_add(1).min(self.view.width.saturating_sub(1)),
+            Action::MoveUp => self.view.position.y = self.view.position.y.saturating_sub(1),
+            Action::MoveDown => self.view.position.y = self.view.position.y.saturating_add(1).min(self.view.size.height.saturating_sub(1)),
+            Action::MoveLeft => self.view.position.x = self.view.position.x.saturating_sub(1),
+            Action::MoveRight => self.view.position.x = self.view.position.x.saturating_add(1).min(self.view.size.width.saturating_sub(1)),
             _ => {}
         };
 
@@ -93,19 +91,14 @@ impl Terminal {
                 // Lock stdout avoiding multiple locks and unlocks
                 // One lock per frame
                 let mut out = stdout().lock();
-    
-                // Queue all and then flush
-                // Hide cursor first
+
                 View::cursor_hide(&mut out)?;
-    
-                // Render view
-                View::render()?;
-    
-                // After print the view, left the cursor where it should be
-                View::cursor_move(&mut out, &self.position)?;
-                // Show cursor again
+
+                self.view.render(&mut out)?;
+
+                View::cursor_move(&mut out, &self.view.position)?;
                 View::cursor_show(&mut out)?;
-                // Finally flush
+                
                 out.flush()?;
             }
         }
