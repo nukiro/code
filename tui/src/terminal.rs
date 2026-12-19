@@ -1,12 +1,12 @@
 mod key;
 mod view;
-use crossterm::{cursor::MoveTo, event::{Event, poll, read}, execute, terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode, size}};
+use crossterm::{cursor::MoveTo, event::{Event, poll, read}, execute, terminal::{Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode, size}};
 
 use crate::{log::Logger, terminal::{key::Key, view::View}};
 
 use core::editor::Editor;
 use core::editor::action::Action;
-use std::{io::{Result, Write, stdout}, time::Duration};
+use std::{io::{Result, stdout}, time::Duration};
 
 use crate::config::Configuration;
 
@@ -32,16 +32,19 @@ impl Terminal {
 
     pub fn init() -> Result<()> {
         enable_raw_mode()?;
-        execute!(stdout(), EnterAlternateScreen)?;
 
+        execute!(stdout(), EnterAlternateScreen)?;
+        execute!(stdout(), Clear(ClearType::All))?;
         execute!(stdout(), MoveTo(0,0))?;
 
         Ok(())
     }
     
     pub fn deinit() -> Result<()> {
-        disable_raw_mode()?;
+        execute!(stdout(), Clear(ClearType::All))?;
         execute!(stdout(), LeaveAlternateScreen)?;
+        
+        disable_raw_mode()?;
 
         Ok(())
     }
@@ -71,6 +74,9 @@ impl Terminal {
     }
 
     pub fn repl(&mut self) -> Result<()> {
+        // Render view for the first time
+        self.view.render()?;
+
         loop {
             // poll() wakes the sleepy thread even n milliseconds. 
             // Returns true if there is an event to handle.
@@ -87,19 +93,8 @@ impl Terminal {
                     self.handle(read()?);
                 }
     
-                // 3. Print View
-                // Lock stdout avoiding multiple locks and unlocks
-                // One lock per frame
-                let mut out = stdout().lock();
-
-                View::cursor_hide(&mut out)?;
-
-                self.view.render(&mut out)?;
-
-                View::cursor_move(&mut out, &self.view.position)?;
-                View::cursor_show(&mut out)?;
+                self.view.render()?;
                 
-                out.flush()?;
             }
         }
         Ok(())
