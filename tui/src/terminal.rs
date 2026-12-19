@@ -1,5 +1,5 @@
 mod key;
-use crossterm::{cursor::MoveTo, event::{Event, read}, execute, queue, terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode, size}};
+use crossterm::{cursor::{Hide, MoveTo, Show}, event::{Event, read}, execute, queue, terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode, size}};
 
 use crate::{log::Logger, terminal::{key::Key}};
 
@@ -72,8 +72,13 @@ impl Terminal {
             }
 
             // 3. Print Screen
+            // Queue all and then flush
+            // Hide cursor first
+            queue!(stdout(), Hide)?;
             queue!(stdout(), MoveTo(self.position.x, self.position.y))?;
 
+
+            queue!(stdout(), Show)?;
             stdout().flush()?;
         }
         Ok(())
