@@ -2,7 +2,7 @@ mod key;
 mod view;
 use crossterm::{cursor::MoveTo, event::{Event, poll, read}, execute, terminal::{Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode, size}};
 
-use crate::{log::Logger, terminal::{key::Key, view::View}};
+use crate::{log::Logger, terminal::{key::Key, view::{LEFT_MARGIN, View}}};
 
 use core::editor::Editor;
 use core::editor::action::Action;
@@ -65,7 +65,11 @@ impl Terminal {
         match action {
             Action::MoveUp => self.view.position.y = self.view.position.y.saturating_sub(1),
             Action::MoveDown => self.view.position.y = self.view.position.y.saturating_add(1).min(self.view.size.height.saturating_sub(1)),
-            Action::MoveLeft => self.view.position.x = self.view.position.x.saturating_sub(1),
+            Action::MoveLeft => {
+                if self.view.position.x > LEFT_MARGIN {
+                    self.view.position.x = self.view.position.x.saturating_sub(1);
+                }
+            }
             Action::MoveRight => self.view.position.x = self.view.position.x.saturating_add(1).min(self.view.size.width.saturating_sub(1)),
             _ => {}
         };
