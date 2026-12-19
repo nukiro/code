@@ -1,26 +1,34 @@
 mod key;
-use crossterm::{cursor::MoveTo, event::{Event, read}, execute, terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode}};
+use crossterm::{cursor::MoveTo, event::{Event, read}, execute, queue, terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode, size}};
 
 use crate::{log::Logger, terminal::{key::Key}};
 
 use core::editor::Editor;
 use core::editor::action::Action;
-use std::io::{Result, stdout};
+use core::editor::{Position, Size};
+use std::io::{Result, Write, stdout};
 
 use crate::config::Configuration;
-
 
 pub struct Terminal {
     config: Configuration,
     logger: Logger,
+    position: Position,
+    view: Size,
 }
 
 impl Terminal {
-    pub fn default(editor: &Editor) -> Result<Self> {
+    pub fn default(editor: &mut Editor) -> Result<Self> {
         let config = Configuration::default();
         let logger = Logger::new(editor, &config)?;
 
-        Ok(Self { config, logger })
+        // Get size
+        let (c, r) = size()?;
+        // Update editor size
+        editor.size.width = c;
+        editor.size.height = r;
+
+        Ok(Self { config, logger, position: Position { x: 0, y: 0 }, view: Size { width: c, height: r} })
     }
 
     pub fn init() -> Result<()> {
@@ -41,15 +49,32 @@ impl Terminal {
 
     pub fn repl(&mut self) -> Result<()> {
         loop {
+            // 1. Get event and return an action
             let action = match read()? {
                 Event::Key(event) => Key::manage(event),
                 _ => Action::Empty, 
             };
 
+            // 2. Perform the action
+            // First check if the user wants to quit the editor
             if action == Action::Quit {
                 self.logger.write_event("Quitting the editor")?;
                 break;
             }
+
+            // Check action type
+            match action {
+                Action::MoveUp => self.position.y = self.position.y.saturating_sub(1),
+                Action::MoveDown => self.position.y = self.position.y.saturating_add(1).min(self.view.height.saturating_sub(1)),
+                Action::MoveLeft => self.position.x = self.position.x.saturating_sub(1),
+                Action::MoveRight => self.position.x = self.position.x.saturating_add(1).min(self.view.width.saturating_sub(1)),
+                _ => {}
+            }
+
+            // 3. Print Screen
+            queue!(stdout(), MoveTo(self.position.x, self.position.y))?;
+
+            stdout().flush()?;
         }
         Ok(())
     }

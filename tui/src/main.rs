@@ -7,9 +7,9 @@ use terminal::Terminal;
 use core::editor::Editor;
 use std::io::Result;
 
-fn run(editor: Editor) -> Result<()> {
+fn run(mut editor: Editor) -> Result<()> {
     // Build default config terminal
-    let mut t = Terminal::default(&editor)?;
+    let mut t = Terminal::default(&mut editor)?;
 
     Terminal::init()?;
     t.repl()?;
