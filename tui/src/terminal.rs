@@ -48,18 +48,19 @@ impl Terminal {
         Ok(())
     }
 
-    fn get_action(event: Event) -> Action {
+    fn get(event: Event) -> Action {
         match event {
             Event::Key(event) => Key::manage(event),
             _ => Action::Empty, 
         }
     }
 
-    fn handle_action(&mut self, action: Action) -> Action {
-        // Check first Editor Actions
-        if matches!(action, Action::Quit) { return Action::Quit;}
+    fn handle(&mut self, event: Event) -> Action {
+        let action = Terminal::get(event);
+        // Check first Editor actions
+        if matches!(action, Action::Quit) { return Action::Quit; }
         
-        // Check Editor Views
+        // Check View actions
         match action {
             Action::MoveUp => self.position.y = self.position.y.saturating_sub(1),
             Action::MoveDown => self.position.y = self.position.y.saturating_add(1).min(self.view.height.saturating_sub(1)),
@@ -73,21 +74,19 @@ impl Terminal {
 
     pub fn repl(&mut self) -> Result<()> {
         loop {
+            // poll() wakes the sleepy thread even n milliseconds. 
+            // Returns true if there is an event to handle.
+            // Returns false if there is nothing to handle.
             if poll(Duration::from_millis(1000))? {
-                // 1. Get events and return actions
-                // read() method stores all events in a FIFO queue
-                // even if the user type fast anything is lost.
-
-                // Get the first one to trigger the loop iteration
-                let action = self.handle_action(Terminal::get_action(read()?));
-
-                if matches!(action, Action::Quit) {
+                if matches!(self.handle(read()?), Action::Quit) {
                     self.logger.write_event("Quitting the editor")?;
+                    // Break the repl loop to quit editor
                     break;
                 }
 
+                // Get all queue events if there is any.
                 while poll(Duration::ZERO)? {
-                    self.handle_action(Terminal::get_action(read()?));
+                    self.handle(read()?);
                 }
     
                 // 3. Print View
@@ -108,8 +107,6 @@ impl Terminal {
                 View::cursor_show(&mut out)?;
                 // Finally flush
                 out.flush()?;
-            } else {
-                self.logger.write_info("Nothing")?;
             }
         }
         Ok(())

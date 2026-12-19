@@ -1,9 +1,9 @@
 #[derive(PartialEq)]
 pub enum Action {
     Empty,
-    // General
+    // Editor Action
     Quit,
-    // Key
+    // View Action
     MoveUp,
     MoveDown,
     MoveLeft,
