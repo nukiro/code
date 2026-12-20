@@ -56,26 +56,20 @@ impl View {
         Ok(())
     }
 
-    pub fn render(&mut self) -> Result<()> {
+    pub fn render(&mut self, out: &mut StdoutLock) -> Result<()> {
         let start = usize::from(self.offset);
         let end = usize::from(self.offset + self.size.height);
 
-        // Lock stdout avoiding multiple locks and unlocks
-        // One lock per frame
-        let mut out = stdout().lock();
-
-        View::cursor_hide(&mut out)?;
+        View::cursor_hide(out)?;
 
         for (n, line) in self.content.iter().skip(start).take(end).enumerate() {
-            View::cursor_move_to_line(&mut out, n as u16)?;
-            View::clear_line(&mut out)?;
-            View::write_line(&mut out, line, n)?;   
+            View::cursor_move_to_line(out, n as u16)?;
+            View::clear_line(out)?;
+            View::write_line(out, line, n)?;   
         }
 
-        View::cursor_move(&mut out, &self.position)?;
-        View::cursor_show(&mut out)?;
-
-        out.flush()?;
+        View::cursor_move(out, &self.position)?;
+        View::cursor_show(out)?;
 
         Ok(())
     }

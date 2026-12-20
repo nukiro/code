@@ -1,8 +1,9 @@
 mod key;
 mod view;
+mod panel;
 use crossterm::{cursor::MoveTo, event::{Event, poll, read}, execute, terminal::{Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode, size}};
 
-use crate::{log::Logger, terminal::{key::Key, view::{LEFT_MARGIN, View}}};
+use crate::{log::Logger, terminal::{key::Key, panel::Panel, view::{LEFT_MARGIN, View}}};
 
 use core::editor::Editor;
 use core::editor::action::Action;
@@ -13,7 +14,7 @@ use crate::config::Configuration;
 pub struct Terminal {
     config: Configuration,
     logger: Logger,
-    view: View,
+    panel: Panel,
 }
 
 impl Terminal {
@@ -28,8 +29,7 @@ impl Terminal {
         editor.size.height = h;
 
 
-
-        Ok(Self { config, logger, view: View::new(w, h) })
+        Ok(Self { config, logger, panel: Panel::new(w, h) })
     }
 
     pub fn init() -> Result<()> {
@@ -62,26 +62,29 @@ impl Terminal {
         let action = Terminal::get(event);
         // Check first Editor actions
         if matches!(action, Action::Quit) { return Action::Quit; }
-        
-        // Check View actions
-        match action {
-            Action::MoveUp => self.view.position.y = self.view.position.y.saturating_sub(1),
-            Action::MoveDown => self.view.position.y = self.view.position.y.saturating_add(1).min(self.view.size.height.saturating_sub(1)),
-            Action::MoveLeft => {
-                if self.view.position.x > LEFT_MARGIN {
-                    self.view.position.x = self.view.position.x.saturating_sub(1);
+
+        if let Some(v) = &mut self.panel.view {
+            // Check View actions
+            match action {
+                Action::MoveUp => v.position.y = v.position.y.saturating_sub(1),
+                Action::MoveDown => v.position.y = v.position.y.saturating_add(1).min(v.size.height.saturating_sub(1)),
+                Action::MoveLeft => {
+                    if v.position.x > LEFT_MARGIN {
+                        v.position.x = v.position.x.saturating_sub(1);
+                    }
                 }
-            }
-            Action::MoveRight => self.view.position.x = self.view.position.x.saturating_add(1).min(self.view.size.width.saturating_sub(1)),
-            _ => {}
-        };
+                Action::MoveRight => v.position.x = v.position.x.saturating_add(1).min(v.size.width.saturating_sub(1)),
+                _ => {}
+            };
+        }
+        
 
         Action::Empty
     }
 
     pub fn repl(&mut self) -> Result<()> {
         // Render view for the first time
-        self.view.render()?;
+        self.panel.render()?;
 
         loop {
             // poll() wakes the sleepy thread even n milliseconds. 
@@ -99,7 +102,7 @@ impl Terminal {
                     self.handle(read()?);
                 }
     
-                self.view.render()?;
+                self.panel.render()?;
                 
             }
         }
