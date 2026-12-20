@@ -27,6 +27,8 @@ impl Terminal {
         editor.size.width = w;
         editor.size.height = h;
 
+
+
         Ok(Self { config, logger, view: View::new(w, h) })
     }
 

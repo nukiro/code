@@ -19,7 +19,9 @@ fn run(mut editor: Editor) -> Result<()> {
 }
 
 fn main() -> Result<()> {
-    if let Err(e) = run(Editor::default()) {
+    let editor = Editor::new(&mut std::env::args())?;
+
+    if let Err(e) = run(editor) {
         // Even if there is an error to ensure
         // that we left user terminal as we found it
         Terminal::deinit()?;
