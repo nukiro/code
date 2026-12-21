@@ -6,8 +6,6 @@ use std::fmt::Display;
 
 use core::editor::{Editor, Environment};
 
-use crate::{config::Configuration};
-
 pub enum LogLevel {
     Info,
     Event,
@@ -31,15 +29,15 @@ pub struct Logger {
 }
 
 impl Logger {
-    pub fn new(editor: &Editor, config: &Configuration) -> Result<Self> {
+    pub fn new(editor: &Editor) -> Result<Self> {
         let file: File;
 
         if editor.environment == Environment::Dev {
             // truncate
-            file = OpenOptions::new().create(true).truncate(true).write(true).open(&config.log_file)?;
+            file = OpenOptions::new().create(true).truncate(true).write(true).open(&editor.config.log_file)?;
         } else {
             // append
-            file = OpenOptions::new().create(true).append(true).write(true).open(&config.log_file)?;
+            file = OpenOptions::new().create(true).append(true).write(true).open(&editor.config.log_file)?;
         }
         
         Ok(Logger { file })

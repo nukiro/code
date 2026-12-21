@@ -3,7 +3,7 @@ pub struct Configuration {
 }
 
 impl Configuration {
-    pub fn default() -> Self {
+    pub fn new() -> Self {
         Self { log_file: "/tmp/code.log".to_string() }
     }
 }

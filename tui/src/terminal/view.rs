@@ -1,5 +1,5 @@
 use core::editor::{Position, Size};
-use std::io::{Result, StdoutLock, Write, stdout};
+use std::io::{Result, StdoutLock};
 
 use crossterm::{cursor::{Hide, MoveTo, Show}, queue, style::Print, terminal::{Clear, ClearType}};
 

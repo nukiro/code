@@ -3,24 +3,21 @@ mod view;
 mod panel;
 use crossterm::{cursor::MoveTo, event::{Event, poll, read}, execute, terminal::{Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode, size}};
 
-use crate::{log::Logger, terminal::{key::Key, panel::Panel, view::{LEFT_MARGIN, View}}};
+use crate::{log::Logger, terminal::{key::Key, panel::{Panel, SidePanel}, view::{LEFT_MARGIN}}};
 
 use core::editor::Editor;
 use core::editor::action::Action;
 use std::{io::{Result, stdout}, time::Duration};
 
-use crate::config::Configuration;
-
 pub struct Terminal {
-    config: Configuration,
     logger: Logger,
-    panel: Panel,
+    pub secondary_panel: SidePanel,
+    primary_panel: Panel,
 }
 
 impl Terminal {
-    pub fn default(editor: &mut Editor) -> Result<Self> {
-        let config = Configuration::default();
-        let logger = Logger::new(editor, &config)?;
+    pub fn new(editor: &mut Editor) -> Result<Self> {
+        let logger = Logger::new(editor)?;
 
         // Get size
         let (w, h) = size()?;
@@ -28,8 +25,7 @@ impl Terminal {
         editor.size.width = w;
         editor.size.height = h;
 
-
-        Ok(Self { config, logger, panel: Panel::new(w, h) })
+        Ok(Self { logger, secondary_panel: SidePanel::new((w/2) - 1, h), primary_panel: Panel::new(w/2, h) })
     }
 
     pub fn init() -> Result<()> {
@@ -63,7 +59,7 @@ impl Terminal {
         // Check first Editor actions
         if matches!(action, Action::Quit) { return Action::Quit; }
 
-        if let Some(v) = &mut self.panel.view {
+        if let Some(v) = &mut self.primary_panel.view {
             // Check View actions
             match action {
                 Action::MoveUp => v.position.y = v.position.y.saturating_sub(1),
@@ -83,8 +79,10 @@ impl Terminal {
     }
 
     pub fn repl(&mut self) -> Result<()> {
+        self.secondary_panel.render()?;
+
         // Render view for the first time
-        self.panel.render()?;
+        self.primary_panel.render()?;
 
         loop {
             // poll() wakes the sleepy thread even n milliseconds. 
@@ -102,7 +100,7 @@ impl Terminal {
                     self.handle(read()?);
                 }
     
-                self.panel.render()?;
+                self.primary_panel.render()?;
                 
             }
         }

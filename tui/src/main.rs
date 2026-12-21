@@ -1,4 +1,3 @@
-mod config;
 mod log;
 mod terminal;
 
@@ -8,8 +7,7 @@ use core::editor::Editor;
 use std::io::Result;
 
 fn run(mut editor: Editor) -> Result<()> {
-    // Build default config terminal
-    let mut t = Terminal::default(&mut editor)?;
+    let mut t = Terminal::new(&mut editor)?;
 
     Terminal::init()?;
     t.repl()?;
@@ -20,6 +18,7 @@ fn run(mut editor: Editor) -> Result<()> {
 
 fn main() -> Result<()> {
     let editor = Editor::new(&mut std::env::args())?;
+    editor.check()?;
 
     if let Err(e) = run(editor) {
         // Even if there is an error to ensure
